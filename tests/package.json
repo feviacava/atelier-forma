@@ -1,0 +1,13 @@
+{
+  "name": "atelier-forma-testes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs",
+    "test:homologacao": "node homologacao/duas-contas.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.0",
+    "@supabase/supabase-js": "^2.45.0"
+  }
+}
