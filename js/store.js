@@ -185,7 +185,10 @@ function translateError(e) {
   if (m.includes('already registered')) return new Error('Esse e-mail já tem cadastro. Entre com a sua senha.');
   if (m.includes('password should be')) return new Error('A senha precisa ter pelo menos 6 caracteres.');
   if (m.includes('email not confirmed')) return new Error('Confirme o seu e-mail pelo link que enviamos antes de entrar.');
-  if (m.includes('rate limit') || m.includes('security purposes')) return new Error('Muitas tentativas. Espere um minuto e tente de novo.');
+  if (m.includes('email rate limit')) return new Error('O limite de e-mails por hora foi atingido. Entre com e-mail e senha, ou tente o código de novo daqui a 1 hora.');
+  if (m.includes('security purposes')) return new Error('Espere 1 minuto antes de pedir outro código.');
+  if (m.includes('expired') || m.includes('invalid') && m.includes('token')) return new Error('Código vencido ou incorreto. Use o código do e-mail mais recente.');
+  if (m.includes('rate limit')) return new Error('Muitas tentativas seguidas. Espere alguns minutos e tente de novo.');
   if (m.includes('signups not allowed')) return new Error('Cadastro de novas contas está desativado no Supabase.');
   if (m.includes('fetch')) return new Error('Sem conexão com a internet. Tente de novo.');
   if (m.includes('sending') || m.includes('smtp') || m.includes('email address not authorized')) return new Error('Não foi possível enviar o e-mail agora. Entre com e-mail e senha.');

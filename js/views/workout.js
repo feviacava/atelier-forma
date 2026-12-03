@@ -3,13 +3,21 @@ import { esc, icon, openSheet, toast, confirmSheet, framesHTML, chipGroup, bindC
 import { stretchFor } from '../data/stretch.js';
 import { drawFigure } from '../figures.js';
 import { getState, saveDraft, upsert, remove } from '../store.js';
-import { getEx, todayISO, dayForDate, prefillSets, progression, lastOf, lastFor, fmtShort, fmtNum, fmtDuration, fmtDate, toNum, fmtSet, pastOrToday, fmtRest } from '../logic.js';
+import { getEx, historyOf, todayISO, dayForDate, prefillSets, progression, lastOf, lastFor, fmtShort, fmtNum, fmtDuration, fmtDate, toNum, fmtSet, pastOrToday, fmtRest } from '../logic.js';
 import { startRest, stopRest } from '../timer.js';
 import { openExerciseSheet } from './exercise.js';
 import { openLibraryPicker } from './library.js';
 import * as P from '../program.js';
 import { uid, medicalAlerts, triageFull, estimateMinutes } from '../data/templates.js';
 import { parseReps } from '../data/exercises.js';
+
+// Carga subiu entre os dois últimos treinos deste exercício?
+function loadTrend(exId) {
+  const h = historyOf(exId).filter((x) => x.top);
+  if (h.length < 2) return null;
+  const a = h[h.length - 2].top, b = h[h.length - 1].top;
+  return b > a ? { from: a, to: b } : null;
+}
 
 const FLAGS = [['dor', 'Senti dor'], ['tecnica', 'Execução ruim'], ['recuperacao', 'Recuperação ruim']];
 let sessionTick = null;
@@ -39,8 +47,8 @@ export function renderWorkout(root, { params = {}, go }) {
     d.entries = items.map((it) => {
       const old = d.entries.find((e) => e.uid === it.uid);
       if (old && old.exId === it.exId) {
-        // ajusta número de séries se a prescrição mudou e nada foi feito além
-        while (old.sets.length < it.sets) old.sets.push({ ...prefillSets(it, dayId)[old.sets.length] });
+        // ajusta número de séries só se a pessoa não mudou a quantidade neste treino
+        if (!old.userSets) while (old.sets.length < it.sets) old.sets.push({ ...prefillSets(it, dayId)[old.sets.length] });
         return old;
       }
       return { uid: it.uid, exId: it.exId, sets: prefillSets(it, dayId), rir: null, flag: '', note: '' };
@@ -102,9 +110,16 @@ export function renderWorkout(root, { params = {}, go }) {
   function lastLine(item) {
     const last = lastFor(item, dayId);
     const pr = progression(item, dayId);
-    return `<div class="ex-last">${last ? `<span class="pill dark">Última: ${last.top ? `${fmtNum(last.top)} kg × ${esc(last.topReps)}` : `${esc(last.sets.map((x) => x.reps).join(' / '))} ${parseReps(item.reps).timed ? 's' : 'reps'}`} · ${fmtShort(last.date)}</span>` : '<span class="pill">Primeira vez</span>'}</div>
-      <div class="ex-sug ${pr.kind}">${pr.kind === 'up' ? icon('up', 15) : icon('info', 15)}<span>${esc(pr.text)}</span>${pr.kind === 'up' && pr.kg ? `<button class="link-btn" data-usekg="${item.uid}" data-kg="${pr.kg}">Usar ${fmtNum(pr.kg)} kg</button>` : ''}</div>`;
+    const trend = loadTrend(item.exId);
+    const timed = parseReps(item.reps).timed;
+    const lastTxt = last ? (last.top ? `${fmtNum(last.top)} kg × ${esc(last.topReps)}` : `${esc(last.sets.map((x) => x.reps).join(' / '))} ${timed ? 's' : 'reps'}`) : '';
+    const today = pr.kg ? `<div class="ex-today ${pr.kind}">${pr.kind === 'up' ? icon('up', 16) : icon('target', 16)}<span>Carga de hoje: <b>${fmtNum(pr.kg)} kg</b>${pr.kind === 'up' && last?.top ? ` <em>(+${fmtNum(pr.kg - last.top)} kg)</em>` : ''}</span></div>` : '';
+    return `<div class="ex-last">${last ? `<span class="pill dark">Última: ${lastTxt} · ${fmtShort(last.date)}</span>` : '<span class="pill">Primeira vez</span>'}${trend ? `<span class="pill up">${icon('up', 13)} Subiu de ${fmtNum(trend.from)} para ${fmtNum(trend.to)} kg</span>` : ''}</div>
+      ${today}
+      <div class="ex-sug ${pr.kind}">${pr.kind === 'up' ? icon('up', 15) : icon('info', 15)}<span>${esc(pr.text)}</span>${pr.kg && pendingDiffer(item.uid, pr.kg) ? `<button class="link-btn" data-usekg="${item.uid}" data-kg="${pr.kg}">Usar ${fmtNum(pr.kg)} kg</button>` : ''}</div>`;
   }
+  // As séries ainda não feitas estão com outra carga?
+  function pendingDiffer(u, kg) { const en = entryOf(u); return !!en && en.sets.some((s) => !s.done && toNum(s.kg) !== Number(kg)); }
 
   function setsHTML(item, entry, big = false) {
     const timed = parseReps(item.reps).timed;
@@ -118,7 +133,7 @@ export function renderWorkout(root, { params = {}, go }) {
   }
 
   function effortHTML(entry) {
-    return `<div class="effort"><div class="effort-row"><button class="rir-help" data-rirhelp aria-label="O que é esforço (RIR)?"><b>Quantas reps sobraram?</b><small>Esforço (RIR) ${icon('info', 14)}</small></button>
+    return `<div class="effort"><div class="effort-row"><button class="rir-help" data-rirhelp aria-label="O que é esforço (RIR)?"><b>Quantas reps sobraram?</b><small>Na última série · Esforço (RIR) ${icon('info', 14)}</small></button>
       <div class="mini-chips">${['0', '1', '2', '3'].map((v) => `<button class="mchip ${String(entry.rir) === v ? 'on' : ''}" data-rir="${v}">${v === '3' ? '3+' : v}</button>`).join('')}</div></div>
       <div class="mini-chips wrap">${FLAGS.map(([k, l]) => `<button class="mchip flag ${entry.flag === k ? 'on' : ''}" data-flag="${k}">${l}</button>`).join('')}</div>
       <input class="note-in" data-note placeholder="Observação (opcional)" value="${esc(entry.note)}"></div>`;
@@ -170,7 +185,7 @@ export function renderWorkout(root, { params = {}, go }) {
       <details class="card warm" ${hasProgress() || allDone ? '' : 'open'}><summary><div><h3 class="h3"><span class="step-n">1</span> Alongamento</h3><span class="warm-sub">Antes da musculação · ${w.estimate} min (você escolheu ${w.minutes}) · ${done.size}/${w.items.length} feitos</span></div>${icon('chevronR', 18, 'muted')}</summary>
       ${w.items.length ? '' : '<p class="small">Hoje não há alongamento indicado para você antes deste treino (veja o motivo abaixo). Faça a primeira série de cada exercício bem leve.</p>'}
       <ol>${w.items.map((it, i) => `<li class="${done.has(i) ? 'done' : ''}"><button class="wchk" data-warm="${i}" aria-label="Marcar ${esc(it.name)} como feito" aria-pressed="${done.has(i)}">${icon('check', 16)}</button>
-        <div class="wtxt"><div class="wpic">${it.img ? `<img src="${it.img}" alt="${esc(it.name)}" loading="lazy" onerror="this.parentElement.remove()">` : it.fig ? drawFigure(it.fig) : ''}</div>
+        <div class="wtxt">${it.img || it.fig ? `<button class="wpic" data-zoomst="${i}" aria-label="Ampliar imagem: ${esc(it.name)}">${it.img ? `<img src="${it.img}" alt="${esc(it.name)}" loading="lazy" onerror="this.parentElement.remove()">` : drawFigure(it.fig)}<span class="zoom-ic" aria-hidden="true">${icon('search', 14)}</span></button>` : ''}
         <span class="wname">${esc(it.name)}</span> <span class="wdose">· ${esc(it.dose)}</span><small class="wmus">${esc(it.muscle)}</small><small class="whow">${esc(it.how)}</small></div></li>`).join('')}</ol>
       ${w.notes.map((n) => `<p class="wnotes">${icon('info', 13)} ${esc(n)}</p>`).join('')}</details>
       <div class="musc-head"><h3 class="h3"><span class="step-n">2</span> Musculação · ~${musc} min</h3><p class="small muted">Comece o primeiro exercício com 1 série leve (cerca de metade da carga) para ensaiar o movimento.</p></div>`;
@@ -217,8 +232,8 @@ export function renderWorkout(root, { params = {}, go }) {
     if (rir) { entry.rir = String(entry.rir) === rir.dataset.rir ? null : rir.dataset.rir; persist(); rerender(u); return true; }
     const fl = e.target.closest('[data-flag]');
     if (fl) { entry.flag = entry.flag === fl.dataset.flag ? '' : fl.dataset.flag; persist(); rerender(u); return true; }
-    if (e.target.closest('[data-addset]')) { const last = entry.sets[entry.sets.length - 1] || { kg: '', reps: '' }; entry.sets.push({ kg: last.kg, reps: last.reps, done: false }); persist(); rerender(u); return true; }
-    if (e.target.closest('[data-delset]')) { entry.sets.pop(); persist(); rerender(u); return true; }
+    if (e.target.closest('[data-addset]')) { const last = entry.sets[entry.sets.length - 1] || { kg: '', reps: '' }; entry.sets.push({ kg: last.kg, reps: last.reps, done: false }); entry.userSets = true; persist(); rerender(u); return true; }
+    if (e.target.closest('[data-delset]')) { entry.sets.pop(); entry.userSets = true; persist(); rerender(u); return true; }
     if (e.target.closest('[data-rirhelp]')) { rirHelp(); return true; }
     const ck = e.target.closest('[data-clk]');
     if (ck) { clockAction(entry, ck.dataset.clk); rerender(u); return true; }
@@ -243,7 +258,8 @@ export function renderWorkout(root, { params = {}, go }) {
         <div><b>3+</b><span>Sobraram 3 ou mais. Ficou leve, dá para subir a carga ou as repetições.</span></div>
       </div>
       <div class="tip">${icon('info', 16)} <span><b>Exemplo:</b> a meta era 12 repetições. Você fez 12 e sentiu que conseguiria fazer mais 2 → marque <b>2</b>.</span></div>
-      <p class="small muted">É opcional, mas ajuda o app: ele só sugere aumentar a carga quando você completa as repetições sem ir até a falha (RIR 0). Marque pensando na última série do exercício.</p></div>`, { title: 'O que é esforço (RIR)?' });
+      <div class="tip">${icon('check', 16)} <span><b>Quando marcar:</b> uma vez por exercício, ao terminar a <b>última série</b> (é a mais cansativa e a que mostra se a carga está certa). Não precisa marcar em cada série.</span></div>
+      <p class="small muted">É opcional, mas ajuda o app: ele só sugere aumentar a carga quando você completa as repetições sem ir até a falha (RIR 0).</p></div>`, { title: 'O que é esforço (RIR)?' });
   }
 
   // ---------------- Menus ----------------
@@ -407,9 +423,18 @@ export function renderWorkout(root, { params = {}, go }) {
 
   function reload() { draft = ensureDraft(); draw(); }
 
+  // Alongamento: imagem ampliada com a explicação
+  function zoomStretch(i) {
+    const it = stretchFor(day(), getState().profile || {}).items[i]; if (!it) return;
+    openSheet(`<div class="zoom-view"><div class="zoom-pic">${it.img ? `<img src="${it.img}" alt="${esc(it.name)}">` : drawFigure(it.fig)}</div>
+      <p class="wdose">${esc(it.dose)} · <span class="muted">${esc(it.muscle)}</span></p><p>${esc(it.how)}</p></div>`, { title: it.name });
+  }
+
   // ---------------- Eventos ----------------
   root.addEventListener('click', (e) => {
     if (handleEntryEvent(e, refreshCard)) return;
+    const zb = e.target.closest('[data-zoomst]');
+    if (zb) { zoomStretch(Number(zb.dataset.zoomst)); return; }
     const wb = e.target.closest('[data-warm]');
     if (wb) {
       const i = Number(wb.dataset.warm); const set = new Set(draft.warm || []);

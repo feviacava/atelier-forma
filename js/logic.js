@@ -118,15 +118,27 @@ export function progression(item, dayId) {
 }
 
 // Linhas pré-preenchidas de um exercício no treino de hoje
+// Já vem com a carga de hoje (a recomendada pela progressão); a pessoa pode mudar.
 export function prefillSets(item, dayId) {
   const last = lastFor(item, dayId);
   const range = parseReps(item.reps);
   const n = Number(item.sets) || 3;
   const target = range.timed ? (range.max || '') : (range.max || '');
+  const rec = last ? progression(item, dayId).kg : null;
   return Array.from({ length: n }, (_, i) => {
     const ls = last?.sets?.[i] || last?.sets?.[last.sets.length - 1];
-    return { kg: ls ? ls.kg : '', reps: target === '' ? (ls?.reps ?? '') : target, done: false };
+    return { kg: rec ? String(rec) : ls ? ls.kg : '', reps: target === '' ? (ls?.reps ?? '') : target, done: false };
   });
+}
+
+// Resumo de carga para a ficha e a biblioteca (sem sair da tela)
+export function loadSummary(exId) {
+  const h = historyOf(exId); if (!h.length) return null;
+  const last = h[h.length - 1];
+  const best = Math.max(...h.map((x) => x.top || 0));
+  const item = (getState().program?.days || []).flatMap((d) => d.exercises.map((e) => ({ ...e, _day: d.id }))).find((e) => e.exId === exId);
+  const pr = item ? progression(item, item._day) : null;
+  return { last, best, next: pr?.kg || null, nextKind: pr?.kind || null, nextText: pr?.text || '' };
 }
 
 // ---------------- Registro de mudanças ----------------

@@ -1,6 +1,6 @@
 // Ficha completa do exercício: guia visual, execução, histórico e substituições
 import { esc, icon, openSheet, framesHTML, photoCredit, toast, chipGroup, bindChips, readChips } from '../ui.js';
-import { getEx, historyOf, fmtShort, fmtNum, fmtSet, fmtRest } from '../logic.js';
+import { getEx, historyOf, fmtShort, fmtNum, fmtSet, fmtRest, loadSummary } from '../logic.js';
 import { SUB_TYPES, EXERCISE_LIST, parseReps } from '../data/exercises.js';
 import { getState, setSingle } from '../store.js';
 import { lineChart, CHART_COLORS } from '../charts.js';
@@ -26,6 +26,10 @@ export function openExerciseSheet(exId, opts = {}) {
   const html = `<div class="exsheet">
     ${opts.swapFrom ? `<div class="notice">${icon('swap', 16)} Trocando <b>${esc(getEx(opts.swapFrom)?.name)}</b>. Veja as alternativas abaixo.</div>` : ''}
     <div class="tags"><button class="tag fav-btn ${(getState().settings?.favorites || []).includes(exId) ? 'on' : ''}" data-fav aria-pressed="${(getState().settings?.favorites || []).includes(exId)}">${(getState().settings?.favorites || []).includes(exId) ? '★ Favorito' : '☆ Favoritar'}</button><span class="tag wine">${esc(ex.group)}</span><span class="tag">${esc(ex.equipment)}</span><span class="tag">${esc(ex.pattern)}</span><span class="tag">${esc(ex.level)}</span>${ex.custom ? '<span class="tag">Criado por você</span>' : ''}</div>
+    ${(() => { const L = loadSummary(exId); if (!L || !L.best) return '';
+      return `<div class="load-box"><div><span class="muted small">Última carga</span><b>${fmtNum(L.last.top)} kg × ${esc(L.last.topReps)}</b><small class="muted">${fmtShort(L.last.date)}</small></div>
+        <div><span class="muted small">Melhor carga</span><b>${fmtNum(L.best)} kg</b></div>
+        ${L.next ? `<div class="${L.nextKind === 'up' ? 'up' : ''}"><span class="muted small">Próximo treino</span><b>${L.nextKind === 'up' ? icon('up', 14) : ''}${fmtNum(L.next)} kg</b></div>` : ''}</div>`; })()}
     ${framesHTML(ex)}
     ${photoCredit(ex)}
     <p class="lead">${esc(ex.objective || '')}</p>

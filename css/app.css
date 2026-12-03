@@ -501,3 +501,24 @@ body.rest-on .sheet-body { padding-bottom: calc(100px + var(--safe-b)); }
 .fav-btn { cursor: pointer; border: 1px solid var(--stone-200); background: #fff; }
 .fav-btn.on { background: var(--wine-700); color: #fff; border-color: var(--wine-700); }
 .fav-mark { color: var(--wine-700); }
+
+/* v2.2.2 — carga de hoje, progresso, imagem que amplia */
+.ex-last { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill.up { background: #E3EFE8; color: var(--ok); gap: 4px; }
+.ex-today { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--wine-50); border: 1px solid var(--wine-100); color: var(--wine-800); font-size: 14.5px; }
+.ex-today b { font-size: 16px; }
+.ex-today em { font-style: normal; color: var(--ok); font-weight: 700; }
+.ex-today.up { background: #EEF6F1; border-color: #CFE3D7; }
+.ex-today.up .ic { color: var(--ok); }
+.load-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin: 10px 0; }
+.load-box > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--wine-50); border: 1px solid var(--wine-100); }
+.load-box > div.up { background: #EEF6F1; border-color: #CFE3D7; }
+.load-box b { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; color: var(--wine-800); }
+.load-box > div.up b { color: var(--ok); }
+.lib-item .lib-load { display: block; color: var(--wine-700); font-weight: 600; }
+button.wpic { position: relative; border: 0; padding: 0; background: none; cursor: zoom-in; }
+.wpic .zoom-ic { position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--wine-700); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.zoom-view .zoom-pic { background: var(--stone-100); border-radius: var(--radius); overflow: hidden; display: flex; justify-content: center; }
+.zoom-view .zoom-pic img { width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
+.zoom-view .zoom-pic svg { width: 100%; height: auto; max-height: 60vh; }
+.zoom-view p { margin: 10px 0 0; }

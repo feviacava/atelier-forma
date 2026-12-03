@@ -2,24 +2,45 @@
 import { icon } from './ui.js';
 import { getState } from './store.js';
 
-let endAt = 0, total = 0, tick = null, audio = null, label = '', lastCount = 0;
+let endAt = 0, total = 0, tick = null, audio = null, master = null, label = '', lastCount = 0;
 
-// No iPhone o som só funciona depois de um toque do usuário: destrava o áudio no primeiro toque
+// No iPhone o som só funciona depois de um toque do usuário. Cada toque (concluir série) "acorda" o áudio de novo,
+// porque o iPhone suspende/interrompe o áudio quando a tela apaga ou o app vai para o fundo.
+let bell = null; // reserva: elemento <audio> com o bipe pronto (toca mesmo se o Web Audio estiver interrompido)
+function wavBeep() {
+  // gera um WAV curto (3 bipes) em memória, sem arquivo extra
+  const rate = 22050, parts = [[880, .18], [0, .07], [880, .18], [0, .07], [1320, .35]];
+  const n = parts.reduce((t, [, d]) => t + Math.round(d * rate), 0);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  let o = 44;
+  for (const [f, d] of parts) { const len = Math.round(d * rate); for (let i = 0; i < len; i++) { const env = Math.min(1, i / 300, (len - i) / 600); const x = f ? Math.sign(Math.sin(2 * Math.PI * f * i / rate)) * 0.55 * env : 0; v.setInt16(o, x * 32767, true); o += 2; } }
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
 export function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* */ }
-  if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    audio = new Ctx();
-    const b = audio.createBuffer(1, 1, 22050); const s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0);
+    if (!audio || audio.state === 'closed') {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) { audio = new Ctx(); master = null; }
+    }
+    if (audio) {
+      if (audio.state !== 'running') audio.resume().catch(() => {});
+      const b = audio.createBuffer(1, 1, 22050); const s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0);
+    }
   } catch { audio = null; }
+  try {
+    if (!bell) { bell = new Audio(wavBeep()); bell.preload = 'auto'; bell.setAttribute('playsinline', ''); }
+    // destrava o elemento <audio> dentro do toque (toca mudo e para)
+    if (!bell.dataset.ok) { bell.muted = true; const p = bell.play(); if (p) p.then(() => { bell.pause(); bell.currentTime = 0; bell.muted = false; bell.dataset.ok = '1'; }).catch(() => { bell.muted = false; }); }
+  } catch { bell = null; }
 }
-document.addEventListener('touchend', unlockAudio, { once: true, passive: true });
-document.addEventListener('click', unlockAudio, { once: true });
+document.addEventListener('touchend', unlockAudio, { passive: true });
+document.addEventListener('click', unlockAudio);
 
 // Tom curto; volume alto, mas sem estourar (passa por um compressor)
-let master = null;
 function out() {
   if (!master) {
     const comp = audio.createDynamicsCompressor();
@@ -39,16 +60,17 @@ function tone(at, freq, dur, vol = 0.9, type = 'square') {
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(out()); o.start(t); o.stop(t + dur + 0.02);
 }
-function soundOn() { return (getState().settings || {}).sound !== false && audio; }
+function soundOn() { return (getState().settings || {}).sound !== false; }
 function finalBeep() {
   if (!soundOn()) return;
-  try {
-    if (audio.state === 'suspended') audio.resume();
-    // duas sequências de três bipes, a última mais aguda e longa
-    [0, 0.9].forEach((base) => { tone(base, 880, 0.18); tone(base + 0.25, 880, 0.18); tone(base + 0.5, 1320, 0.32); });
-  } catch { /* sem som */ }
+  // 1º: Web Audio, se estiver ativo. 2º (iPhone com áudio interrompido): o <audio> já destravado.
+  if (audio && audio.state === 'running') {
+    try { [0, 0.9].forEach((base) => { tone(base, 880, 0.18); tone(base + 0.25, 880, 0.18); tone(base + 0.5, 1320, 0.32); }); return; } catch { /* tenta o reserva */ }
+  }
+  try { if (bell) { bell.muted = false; bell.currentTime = 0; bell.play().then(() => setTimeout(() => { try { bell.currentTime = 0; bell.play(); } catch { /* */ } }, 1000)).catch(() => {}); } } catch { /* sem som */ }
+  try { if (audio && audio.state !== 'running') audio.resume().catch(() => {}); } catch { /* */ }
 }
-function countBeep() { if (!soundOn()) return; try { if (audio.state === 'suspended') audio.resume(); tone(0, 660, 0.09, 0.55, 'triangle'); } catch { /* */ } }
+function countBeep() { if (!soundOn() || !audio || audio.state !== 'running') return; try { tone(0, 660, 0.09, 0.55, 'triangle'); } catch { /* */ } }
 
 // Vibração: Android usa navigator.vibrate. No iPhone (iOS 18 ou mais novo) o Safari não tem vibrate,
 // mas um interruptor nativo (<input switch>) gera um toque de vibração ao ser acionado — usamos isso em sequência.

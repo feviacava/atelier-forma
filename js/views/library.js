@@ -1,4 +1,5 @@
 // Biblioteca de exercícios: busca, filtros, ficha, criação de exercício próprio
+import { loadSummary, fmtNum } from '../logic.js';
 import { esc, icon, thumbHTML, openSheet, chipGroup, bindChips, readChips, toast } from '../ui.js';
 import { EXERCISE_LIST, GROUPS, EQUIPMENTS, LEVELS, PATTERNS } from '../data/exercises.js';
 import { getState, upsert } from '../store.js';
@@ -12,7 +13,7 @@ const favs = () => getState().settings?.favorites || [];
 
 function listHTML(items, pick) {
   if (!items.length) return '<p class="muted center pad">Nenhum exercício encontrado com esses filtros.</p>';
-  return items.map((ex) => `<button class="lib-item" data-ex="${ex.id}">${thumbHTML(ex)}<span class="grow"><b>${favs().includes(ex.id) ? '<span class="fav-mark" aria-label="Favorito">★</span> ' : ''}${esc(ex.name)}</b><small>${esc(ex.group)} · ${esc(ex.equipment)} · ${esc(ex.level || '')}</small></span>${pick ? `<span class="btn small primary">${icon('plus', 16)}</span>` : icon('chevronR', 18, 'muted')}</button>`).join('');
+  return items.map((ex) => `<button class="lib-item" data-ex="${ex.id}">${thumbHTML(ex)}<span class="grow"><b>${favs().includes(ex.id) ? '<span class="fav-mark" aria-label="Favorito">★</span> ' : ''}${esc(ex.name)}</b><small>${esc(ex.group)} · ${esc(ex.equipment)} · ${esc(ex.level || '')}</small>${(() => { const L = loadSummary(ex.id); return L?.last?.top ? `<small class="lib-load">Última: ${fmtNum(L.last.top)} kg${L.next && L.nextKind === 'up' ? ` · próxima: ${fmtNum(L.next)} kg ↑` : ''}</small>` : ''; })()}</span>${pick ? `<span class="btn small primary">${icon('plus', 16)}</span>` : icon('chevronR', 18, 'muted')}</button>`).join('');
 }
 
 function filterBlock(f) {
