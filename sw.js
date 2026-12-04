@@ -1,5 +1,5 @@
 // Service worker: guarda o app no aparelho para abrir rápido e funcionar sem internet
-const CACHE = 'atelier-forma-v2.2.3';
+const CACHE = 'atelier-forma-v2.2.4';
 const FILES = ['./', './index.html', './css/app.css', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png',
   './js/app.js', './js/config.js', './js/errors.js', './js/store.js', './js/logic.js', './js/ui.js', './js/charts.js', './js/timer.js', './js/figures.js', './js/program.js',
   './js/data/exercises.js', './js/data/ex-lower.js', './js/data/ex-upper.js', './js/data/templates.js', './js/data/cardio-guide.js', './js/data/photos.js', './js/data/stretch.js',
@@ -18,7 +18,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.hostname.endsWith('supabase.co')) return;
-  e.respondWith(fetch(e.request).then((res) => {
+  // no-cache: confere com o servidor se o arquivo mudou (atualização chega na hora, sem esperar o cache do navegador)
+  e.respondWith(fetch(e.request, url.origin === location.origin ? { cache: 'no-cache' } : undefined).then((res) => {
     if (res.ok && (url.origin === location.origin || url.hostname.includes('fonts.g') || url.hostname === 'esm.sh')) {
       const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy));
     }
