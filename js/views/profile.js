@@ -36,8 +36,8 @@ export function openProfile({ refresh }) {
 
       <section class="card"><h3 class="h3">Cronômetro de descanso</h3>
         <label class="toggle"><input type="checkbox" data-set="autoRest" ${set.autoRest !== false ? 'checked' : ''}><span>Iniciar sozinho ao marcar uma série</span></label>
-        <label class="toggle"><input type="checkbox" data-set="sound" ${set.sound !== false ? 'checked' : ''}><span>Som ao terminar</span></label>
-        <label class="toggle"><input type="checkbox" data-set="vibrate" ${set.vibrate !== false ? 'checked' : ''}><span>Vibrar ao terminar</span></label>
+        <label class="toggle"><input type="checkbox" data-set="sound" ${set.sound !== false ? 'checked' : ''}><span>Som no fim do descanso</span></label>
+        <label class="toggle"><input type="checkbox" data-set="vibrate" ${set.vibrate !== false ? 'checked' : ''}><span>Vibrar no fim do descanso</span></label>
         <p class="small muted">O aviso toca 3 bipes de contagem e um alarme no fim. No iPhone, a vibração funciona a partir do iOS 18, com o app aberto pelo Safari ou instalado na tela de início; dentro da prévia do Claude ela pode não funcionar.</p>
         <button class="btn small ghost" data-a="test">${icon('sound', 16)} Testar aviso (5 s)</button></section>
 
