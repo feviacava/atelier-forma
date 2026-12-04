@@ -315,6 +315,19 @@ export const GLUTE_4D = {
   schedule: { 1: 0, 2: 1, 3: 'cardio', 4: 2, 5: 'cardio', 6: 3, 0: 'rest' },
 };
 
+// Modelos de dia que a pessoa pode pôr na agenda e depois editar (montar o plano sozinha)
+export const DAY_MODELS = Object.fromEntries(Object.entries(DAY_TEMPLATES).map(([k, t]) => [k, t.name]));
+DAY_MODELS.gluteA = 'Glúteos e posteriores'; DAY_MODELS.gluteB = 'Glúteos, posteriores e core';
+// Cria um dia de treino a partir de um modelo, já ajustado ao perfil (nível, dores, tempo, foco)
+export function dayFromModel(key, profile = {}) {
+  if (key === 'gluteA' || key === 'gluteB') {
+    const d = GLUTE_4D.days[key === 'gluteA' ? 0 : 3];
+    return { id: uid(), name: d.name, focus: d.focus, exercises: d.items.map(([id, s, r, rest, note]) => makeItem(id, s, r, rest, note)) };
+  }
+  if (!DAY_TEMPLATES[key]) return null;
+  return suggestProgram({ ...profile, _keys: [key] }).days[0];
+}
+
 export const SPLIT_STYLES = {
   grupos: { label: 'Um foco por dia', hint: 'Cada dia treina regiões diferentes, ex.: pernas num dia, costas no outro' },
   corpo: { label: 'Corpo inteiro em todos os dias', hint: 'Todo treino tem pernas, costas, peito e core; treinos mais variados' },
@@ -380,13 +393,13 @@ export function suggestProgram(profile) {
   // o modelo pronto tem doses fixas: só para quem não precisa de ajustes de dose ou de exercícios
   const safeForTemplate = !A.limits.length && !(A.age !== null && (A.age < 18 || A.age >= 50));
   // Modelo de 4 dias com foco em glúteos: só para quem já treina, tem 60+ min e não tem nenhuma restrição
-  if (days === 4 && (p.focus || []).includes('Glúteos') && p.equipment === 'academia' && ['grupos', 'auto', undefined].includes(p.split) && p.level !== 'iniciante' && (Number(p.sessionMin) || 60) >= 60 && safeForTemplate) {
+  if (!p._keys && days === 4 && (p.focus || []).includes('Glúteos') && p.equipment === 'academia' && ['grupos', 'auto', undefined].includes(p.split) && p.level !== 'iniciante' && (Number(p.sessionMin) || 60) >= 60 && safeForTemplate) {
     return programFromTemplate(GLUTE_4D, p);
   }
   const allowed = EQUIP_OPTIONS[p.equipment]?.allowed || EQUIP_OPTIONS.academia.allowed;
   const dose = DOSE[p.goal] || DOSE.recomposicao;
   const style = p.split || 'auto';
-  const split = style === 'corpo' ? FULL(days) : style === 'supinf' ? UPLOW(days) : style === 'grupos' ? BYGROUP[days](p) : SPLITS[days](p);
+  const split = p._keys ? { name: 'Modelo', keys: p._keys } : style === 'corpo' ? FULL(days) : style === 'supinf' ? UPLOW(days) : style === 'grupos' ? BYGROUP[days](p) : SPLITS[days](p);
   const focusGroups = new Set((p.focus || []).flatMap((f) => FOCUS_GROUPS[f] || []));
   const pref = A.machinesFirst ? 'Máquina' : GOAL_PREF[p.goal] || (p.level === 'avancado' ? 'Barra' : null);
   const ok = (ex, used) => ex && !used.has(ex.id) && !A.avoid.has(ex.id) && allowed.includes(ex.equipment) && !(A.noAdvanced && ex.level === 'Avançado');

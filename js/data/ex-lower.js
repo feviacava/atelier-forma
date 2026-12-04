@@ -238,7 +238,7 @@ export const LOWER = [
     ],
   },
   {
-    id: 'cable_hip_abduction', name: 'Abdução de quadril no cabo', group: 'Glúteos', equipment: 'Polia',
+    id: 'cable_hip_abduction', name: 'Abdução de quadril na polia (cabo)', group: 'Glúteos', equipment: 'Polia',
     pattern: 'Abdução de quadril', level: 'Intermediário', mp: ['gluteMed'], ms: ['obliques'], unilateral: true,
     primary: 'Glúteo médio e mínimo', secondary: 'Oblíquos (estabilização)',
     objective: 'Abdução uma perna por vez, com tensão constante.',
