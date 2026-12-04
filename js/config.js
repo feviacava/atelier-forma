@@ -3,4 +3,4 @@
 export const SUPABASE_URL = 'https://vocqoukuaddfqmzpprxl.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_5VQHnnyx5uj0lHYXkdypTQ_vY0XbKzb';
 
-export const APP_VERSION = '2.2.3';
+export const APP_VERSION = '2.2.4';
