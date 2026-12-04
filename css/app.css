@@ -527,3 +527,4 @@ button.wpic { position: relative; border: 0; padding: 0; background: none; curso
 .btn.ghost.danger { background: transparent; border: 1.5px solid #E8C4C0; color: #B3261E !important; }
 .btn.ghost.danger:active { background: #FBEDEB; }
 .btn.danger:not(.ghost) { color: #fff !important; }
+.rt-btn.off { background: rgba(255,255,255,.28); }
