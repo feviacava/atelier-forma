@@ -522,3 +522,8 @@ button.wpic { position: relative; border: 0; padding: 0; background: none; curso
 .zoom-view .zoom-pic img { width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
 .zoom-view .zoom-pic svg { width: 100%; height: auto; max-height: 60vh; }
 .zoom-view p { margin: 10px 0 0; }
+
+/* v2.2.3 — botões de perigo legíveis (antes: texto vermelho sobre fundo vermelho) */
+.btn.ghost.danger { background: transparent; border: 1.5px solid #E8C4C0; color: #B3261E !important; }
+.btn.ghost.danger:active { background: #FBEDEB; }
+.btn.danger:not(.ghost) { color: #fff !important; }
