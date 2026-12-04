@@ -4,8 +4,8 @@ import { getState, setSingle, isCloud, getUser, signOut, exportBackup, importBac
 import { readErrors, clearErrors, diagnosticText } from '../errors.js';
 import { APP_VERSION } from '../config.js';
 import { WEEKDAYS, logChange, fmtDate, todayISO, checkBody } from '../logic.js';
-import { GOALS, LEVEL_OPTIONS, FOCUS_OPTIONS, EQUIP_OPTIONS, LIMIT_OPTIONS, LIMIT_GROUPS, SPLIT_STYLES, suggestProgram, goalsOf, goalsLabel, effectiveGoal, medicalAlerts, triageFull, triage } from '../data/templates.js';
-import { setSchedule, restoreWholeProgram } from '../program.js';
+import { GOALS, LEVEL_OPTIONS, FOCUS_OPTIONS, EQUIP_OPTIONS, LIMIT_OPTIONS, LIMIT_GROUPS, SPLIT_STYLES, DAY_MODELS, dayFromModel, suggestProgram, goalsOf, goalsLabel, effectiveGoal, medicalAlerts, triageFull, triage } from '../data/templates.js';
+import { setSchedule, restoreWholeProgram, addDayFrom } from '../program.js';
 import { unlockAudio, startRest } from '../timer.js';
 
 export function openProfile({ refresh }) {
@@ -26,7 +26,9 @@ export function openProfile({ refresh }) {
       ${medicalBannerHTML(triageFull(p))}
 
       <section class="card"><h3 class="h3">Semana de treinos</h3><p class="small muted">Defina o que você faz em cada dia. O app abre no treino do dia, mas você sempre pode escolher outro.</p>
-        ${[1, 2, 3, 4, 5, 6, 0].map((wd) => `<label class="sched-row"><span>${WEEKDAYS[wd]}</span><select data-wd="${wd}">${opts.map(([v, l]) => `<option value="${v}" ${prog.schedule?.[wd] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`).join('')}</section>
+        ${[1, 2, 3, 4, 5, 6, 0].map((wd) => `<label class="sched-row"><span>${WEEKDAYS[wd]}</span><select data-wd="${wd}">${opts.map(([v, l]) => `<option value="${v}" ${prog.schedule?.[wd] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}
+          <optgroup label="Criar um treino novo para este dia">${Object.entries(DAY_MODELS).map(([k, l]) => `<option value="model:${k}">Modelo: ${esc(l)}</option>`).join('')}<option value="blank">Em branco (eu monto)</option></optgroup></select></label>`).join('')}
+        <p class="small muted">Escolher um modelo ou "em branco" cria um treino novo no seu plano. Depois é só abrir a aba Treino e trocar, adicionar ou remover exercícios.</p></section>
 
       <section class="card"><h3 class="h3">Plano de treino</h3><p class="small muted">${esc(prog.name || '')}</p><div class="menu">
         <button data-a="regen">${icon('refresh')} Gerar nova sugestão de treino</button>
@@ -61,7 +63,15 @@ export function openProfile({ refresh }) {
 
   s.el.addEventListener('change', async (e) => {
     const sel = e.target.closest('[data-wd]');
-    if (sel) { setSchedule(Number(sel.dataset.wd), sel.value); toast('Semana atualizada.'); refresh(); }
+    if (sel) {
+      const wd = Number(sel.dataset.wd), v = sel.value;
+      if (v === 'blank' || v.startsWith('model:')) {
+        const day = v === 'blank' ? null : dayFromModel(v.slice(6), getState().profile || {});
+        addDayFrom(day, wd);
+        toast(v === 'blank' ? 'Treino em branco criado. Abra a aba Treino para adicionar exercícios.' : 'Treino criado a partir do modelo. Você pode editar na aba Treino.');
+      } else { setSchedule(wd, v); toast('Semana atualizada.'); }
+      refresh();
+    }
     const tg = e.target.closest('[data-set]');
     if (tg) { setSingle('settings', { ...getState().settings, [tg.dataset.set]: tg.checked }, { silent: true }); }
     if (e.target.matches('[data-import]')) {
