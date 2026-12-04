@@ -1,5 +1,5 @@
 // Service worker: guarda o app no aparelho para abrir rápido e funcionar sem internet
-const CACHE = 'atelier-forma-v2.2.2';
+const CACHE = 'atelier-forma-v2.2.3';
 const FILES = ['./', './index.html', './css/app.css', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png',
   './js/app.js', './js/config.js', './js/errors.js', './js/store.js', './js/logic.js', './js/ui.js', './js/charts.js', './js/timer.js', './js/figures.js', './js/program.js',
   './js/data/exercises.js', './js/data/ex-lower.js', './js/data/ex-upper.js', './js/data/templates.js', './js/data/cardio-guide.js', './js/data/photos.js', './js/data/stretch.js',
