@@ -85,6 +85,17 @@ export function addDay() {
     return d.id;
   });
 }
+// Agenda com um treino novo: em branco (montar sozinha) ou a partir de um modelo
+export function addDayFrom(day, weekday) {
+  return updateProgram((p) => {
+    const letter = String.fromCharCode(65 + p.days.length);
+    const d = day || { id: uid(), name: `Treino ${letter}`, focus: '', exercises: [] };
+    p.days.push(d);
+    logChange('Novo dia de treino', '', d.name);
+    if (weekday !== undefined) p.schedule[weekday] = d.id;
+    return d.id;
+  });
+}
 export function deleteDay(dayId) {
   updateProgram((p) => {
     const d = p.days.find((x) => x.id === dayId);
