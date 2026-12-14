@@ -190,7 +190,7 @@ function translateError(e) {
   if (m.includes('expired') || m.includes('invalid') && m.includes('token')) return new Error('Código vencido ou incorreto. Use o código do e-mail mais recente.');
   if (m.includes('rate limit')) return new Error('Muitas tentativas seguidas. Espere alguns minutos e tente de novo.');
   if (m.includes('signups not allowed')) return new Error('Cadastro de novas contas está desativado no Supabase.');
-  if (m.includes('fetch')) return new Error('Sem conexão com a internet. Tente de novo.');
+  if (m.includes('fetch') || m.includes('load failed') || m.includes('networkerror')) return new Error('Não foi possível falar com o servidor. Confira a internet; se ela estiver funcionando, o servidor pode estar em manutenção. Tente de novo em alguns minutos.');
   if (m.includes('sending') || m.includes('smtp') || m.includes('email address not authorized')) return new Error('Não foi possível enviar o e-mail agora. Entre com e-mail e senha.');
   return new Error(e.message || 'Algo deu errado. Tente de novo.');
 }
