@@ -59,6 +59,7 @@ export function openExerciseSheet(exId, opts = {}) {
           <p class="small">${esc(s.r)}</p>${framesHTML(alt, { compact: true })}
           <div class="row gap end">${opts.onSwap ? `<button class="btn small ${t === 'comp' ? 'ghost' : 'primary'}" data-swap="${s.id}">${icon('swap', 16)} Trocar por este</button>` : ''}<button class="btn small ghost" data-open="${s.id}">Ver ficha</button></div></div>`;
       }).join('')}</div>`).join('')}` : ''}
+    ${opts.onSwap ? `<button class="btn ghost block" data-swapany>${icon('search', 16)} Trocar por qualquer exercício da biblioteca</button>` : ''}
     ${opts.addToDay !== false && prog ? `<div class="card soft"><b>Adicionar a um treino</b>${chipGroup('addday', prog.days.map((d, i) => [d.id, `${String.fromCharCode(65 + i)} · ${d.name}`]), null)}<button class="btn small primary" data-add>Adicionar</button></div>` : ''}
   </div>`;
 
@@ -82,6 +83,10 @@ export function openExerciseSheet(exId, opts = {}) {
   sheet.el.querySelector('#ex-video').addEventListener('change', saveNotes);
   sheet.el.querySelector('#ex-note').addEventListener('change', saveNotes);
   sheet.el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-swapany]')) {
+      import('./library.js').then(({ openLibraryPicker }) => openLibraryPicker({ title: 'Trocar por…', onPick: (id) => { opts.onSwap(id); sheet.close(); toast(`Trocado por ${getEx(id).name}`); } }));
+      return;
+    }
     const sw = e.target.closest('[data-swap]');
     if (sw) {
       const id = sw.dataset.swap;
